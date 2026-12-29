@@ -3,6 +3,7 @@ import os
 import sys
 from argparse import Namespace
 from io import StringIO
+from pathlib import Path
 from typing import Generator
 
 import pytest
@@ -82,6 +83,22 @@ def test_experiment_arg():
     assert id(result["steps"][1].lookup) == id(meth_config)
 
 
+def test_config_relative_to_working_directory(monkeypatch):
+    # GH 42: the same config must supply both the steps and the trials folder.
+    monkeypatch.chdir(Path(__file__).parent)
+    args = _create_parser().parse_args(["data", "--config", "./test_pyproject.toml"])
+    result = _process_cl_args(args)
+    assert result["steps"][0].action == Klass.gen_data
+    assert result["trials_folder"] == Path(__file__).resolve().parents[2] / "trials"
+
+
+def test_default_config_still_uses_repository_root(monkeypatch):
+    monkeypatch.chdir(Path(__file__).parent)
+    args = _create_parser().parse_args(["-m", "mitosis.tests.mock_legacy"])
+    result = _process_cl_args(args)
+    assert result["trials_folder"] == Path(__file__).resolve().parents[2] / "trials"
+
+
 def test_folder_arg(tmp_path):
     parser = _create_parser()
     args = parser.parse_args(["-m", "mitosis.tests.mock_legacy", "-F", "foo"])
@@ -125,7 +142,7 @@ def test_argparse_main():
     assert args.experiment == ["step1", "step2"]
     assert args.module is None
     assert args.debug is False
-    assert args.config == "pyproject.toml"
+    assert args.config is None
     assert args.trials_folder is None
     assert len(args.eval_param) == 2
     assert len(args.param) == 3
