@@ -1,5 +1,6 @@
 import argparse
 from itertools import groupby
+from pathlib import Path
 from typing import Any
 from typing import NamedTuple
 
@@ -45,8 +46,10 @@ def _create_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--config",
         type=str,
-        default="pyproject.toml",
-        help="Name or path to config file",
+        help=(
+            "Path to the config file, relative to the current working directory. "
+            "Defaults to pyproject.toml at the repository root."
+        ),
     )
     parser.add_argument(
         "--trials-folder",
@@ -114,13 +117,19 @@ def _lookup_step_names(
 
 
 def _process_cl_args(args: argparse.Namespace) -> dict[str, Any]:
+    # The disk API resolves relative paths against the repository root.
+    config = (
+        str(Path(args.config).absolute())
+        if args.config is not None
+        else "pyproject.toml"
+    )
     ep_tups = [_split_param_str(epstr) for epstr in args.eval_param]
     lp_tups = [_split_param_str(lpstr) for lpstr in args.param]
 
     if args.experiment:
         if args.module:
             raise RuntimeError("Cannot use -m option if also passing experiment steps.")
-        steps = _lookup_step_names(args.experiment, args.config)
+        steps = _lookup_step_names(args.experiment, config)
     elif args.module:
         mod: str = args.module
         steps = normalize_modinput(args.module)
@@ -193,7 +202,7 @@ def _process_cl_args(args: argparse.Namespace) -> dict[str, Any]:
     ]
 
     folder = _disk.locate_trial_folder(
-        trials_folder=args.trials_folder, proj_file=args.config
+        trials_folder=args.trials_folder, proj_file=config
     )
     return {
         "steps": exp_steps,
