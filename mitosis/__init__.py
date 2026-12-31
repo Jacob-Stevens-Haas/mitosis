@@ -346,7 +346,15 @@ def _create_filename(
     suffix: Optional[str],
     extension: str,
 ) -> str:
-    new_filename = f"trial_{variant}_{iteration}_{suffix}"
+    # Escape path separators and Windows drive colons only for the output file.
+    # Escape percent first so a literal "%2F" stays distinct from a slash.
+    file_variant = (
+        variant.replace("%", "%25")
+        .replace("/", "%2F")
+        .replace("\\", "%5C")
+        .replace(":", "%3A")
+    )
+    new_filename = f"trial_{file_variant}_{iteration}_{suffix}"
     if debug:
         new_filename += "debug"
     if extension == "html":
