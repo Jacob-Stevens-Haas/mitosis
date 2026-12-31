@@ -22,6 +22,23 @@ from mitosis.tests import mock_part1
 from mitosis.tests import mock_part2
 
 
+@pytest.mark.parametrize("extension", ["ipynb", "html"])
+@pytest.mark.parametrize("variant", ["step-data/run", r"step-C:\data\run"])
+def test_variant_path_in_output_name(tmp_path, variant, extension):
+    filename = mitosis._create_filename(variant, False, 1, "abc123", extension)
+    assert "/" not in filename and "\\" not in filename and ":" not in filename
+    assert (tmp_path / filename).parent == tmp_path
+    assert filename.endswith(f"_1_abc123.{extension}")
+
+
+def test_output_names_distinguish_literal_escape_sequences():
+    def name(variant):
+        return mitosis._create_filename(variant, True, 1, "abc123", "ipynb")
+
+    assert name("step-a/b") != name("step-a%2Fb")
+    assert name("step-a+b") == "trial_step-a+b_1_abc123debug.ipynb"
+
+
 def mock_callable():
     pass
 
